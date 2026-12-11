@@ -1,22 +1,21 @@
 package com.genius.cueApply.service;
 
-import java.util.Map;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-@Service
-public class AgentWorkerClient {
+import javax.print.attribute.standard.Media;
+import java.util.Map;
 
+public class AgentWorkerClient {
     private final RestClient agentRestClient;
 
-    public AgentWorkerClient(RestClient agentRestClient) {
+    public AgentWorkerClient(RestClient agentRestClient){
         this.agentRestClient = agentRestClient;
     }
 
-    public Map<?, ?> registerCandidate(Map<String, Object> profilePayload) {
+    public Map<?,?> registerCandidate(Map<String, Object> profilePayload){
         return agentRestClient.post()
                 .uri("/api/candidates/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -25,37 +24,37 @@ public class AgentWorkerClient {
                 .body(Map.class);
     }
 
-    public Map<?, ?> getCandidate(String candidateId) {
+    public Map<?,?> getCandidate(String candidateId){
         return agentRestClient.get()
                 .uri("/api/candidates/{candidateId}", candidateId)
                 .retrieve()
                 .body(Map.class);
     }
 
-    public Map<?, ?> getCandidateApplications(String candidateId) {
+    public Map<?,?> getCandidateApplications(String candidateId){
         return agentRestClient.get()
                 .uri("/api/candidates/{candidateId}/applications", candidateId)
                 .retrieve()
                 .body(Map.class);
     }
 
-    public Map<?, ?> startRun(String candidateId) {
+    public Map<?,?> startRun(String candidateId){
         return agentRestClient.post()
-                .uri("/api/runs/start")
+                .uri("/api/runs/starts")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("candidate_id", candidateId))
                 .retrieve()
                 .body(Map.class);
     }
 
-    public Map<?, ?> getRun(String runId) {
+    public Map<?,?> getRun(String runId){
         return agentRestClient.get()
                 .uri("/api/runs/{runId}", runId)
                 .retrieve()
                 .body(Map.class);
     }
 
-    public Map<?, ?> submitReview(String runId, Map<String, Object> reviewPayload) {
+    public Map<?,?> submitReview(String runId, Map<String, Object> reviewPayload){
         return agentRestClient.post()
                 .uri("/api/runs/{runId}/review", runId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +63,7 @@ public class AgentWorkerClient {
                 .body(Map.class);
     }
 
-    public ResponseEntity<Resource> downloadPdf(String applicationId) {
+    public ResponseEntity<Resource> downloadPdf(String applicationId){
         return agentRestClient.get()
                 .uri("/api/applications/{applicationId}/pdf", applicationId)
                 .retrieve()
