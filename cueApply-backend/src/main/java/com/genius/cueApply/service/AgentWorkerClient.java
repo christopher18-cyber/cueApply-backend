@@ -3,11 +3,13 @@ package com.genius.cueApply.service;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import javax.print.attribute.standard.Media;
 import java.util.Map;
 
+@Service
 public class AgentWorkerClient {
     private final RestClient agentRestClient;
 
