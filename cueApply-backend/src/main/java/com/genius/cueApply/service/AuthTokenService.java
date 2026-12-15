@@ -13,7 +13,7 @@ import java.util.Date;
 
 @Service
 public class AuthTokenService {
-    private final SecretKey signinKey;
+    private final SecretKey signingKey;
     private final long expirationMs;
 
     public AuthTokenService(
@@ -24,7 +24,7 @@ public class AuthTokenService {
         if(keyBytes.length < 32){
             throw new IllegalArgumentException("cueapply.jwt.secret must be at least 32 characters");
         }
-        this.signinKey = Keys.hmacShaKeyFor(keyBytes);
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
         this.expirationMs = expirationMs;
     }
 
@@ -35,13 +35,13 @@ public class AuthTokenService {
                 .claim("candidateId", candidateId)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMs)))
-                .signWith(signinKey)
+                .signWith(signingKey)
                 .compact();
     }
 
     public Claims parseAndValidate(String token){
         return Jwts.parser()
-                .verifyWith(signinKey)
+                .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

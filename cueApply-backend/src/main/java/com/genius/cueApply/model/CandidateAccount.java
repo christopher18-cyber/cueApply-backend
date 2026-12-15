@@ -28,6 +28,9 @@ public class CandidateAccount {
     private String passwordHash;
 
     @Column(name = "full_name", nullable = false, length = 160)
+    private String fullName;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name="updated_at", nullable = false)
