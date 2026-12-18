@@ -95,7 +95,7 @@ public class AgentRunController {
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if(auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null){
-            throw new SecurityException("Unathorized");
+            throw new SecurityException("Unauthorized");
         }
 
         String email = auth.getPrincipal().toString();
