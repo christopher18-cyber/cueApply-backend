@@ -1,12 +1,12 @@
 package com.genius.cueApply.controller;
 
 import com.genius.cueApply.model.CandidateAccount;
+import com.genius.cueApply.model.RunOwnership;
 import com.genius.cueApply.repository.CandidateAccountRepository;
+import com.genius.cueApply.repository.RunOwnershipRepository;
 import com.genius.cueApply.service.AgentWorkerClient;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
@@ -29,6 +28,7 @@ public class AgentRunController {
 
     private final AgentWorkerClient workerClient;
     private final CandidateAccountRepository candidateAccountRepository;
+    private final RunOwnershipRepository runOwnershipRepository;
 
     @PostMapping("/candidates/register")
     public ResponseEntity<?> registerCandidate(@RequestBody Map<String,Object> body,
@@ -36,7 +36,7 @@ public class AgentRunController {
         String ownedCandidateId = resolveAuthenticatedCandidateId(request);
 
         Object requestId = body.get("candidate_id");
-        if(requestId == null || requestId.toString().isBlank()){
+        if(requestId != null && !requestId.toString().isBlank()){
             assertOwnsCandidateId(ownedCandidateId, requestId.toString().trim());
         }
 
@@ -46,7 +46,7 @@ public class AgentRunController {
         return ResponseEntity.ok(workerClient.registerCandidate(payload));
     }
 
-    @GetMapping("/candidates/{candidateId}/application")
+    @GetMapping("/candidates/{candidateId}/applications")
     public ResponseEntity<?> getApplications(@PathVariable String candidateId, HttpServletRequest
             request){
         String ownedCandidateId = resolveAuthenticatedCandidateId(request);
@@ -54,36 +54,52 @@ public class AgentRunController {
         return ResponseEntity.ok(workerClient.getCandidateApplications(ownedCandidateId));
     }
 
-    @PostMapping("/runs/start")
-    public ResponseEntity<?> startRun(@RequestBody Map<String,Object> body, HttpServletRequest request){
 
+    @PostMapping("/runs/start")
+    public ResponseEntity<?> startRun(
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
         String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+
         Object candidateId = body.get("candidate_id");
-        if(candidateId == null || candidateId.toString().isBlank()){
+        if (candidateId == null || candidateId.toString().isBlank()) {
             candidateId = body.get("candidateId");
         }
-        if(candidateId == null || candidateId.toString().isBlank()){
+        if (candidateId == null || candidateId.toString().isBlank()) {
             throw new IllegalArgumentException("Candidate id is required.");
         }
+
         String normalizedCandidateId = candidateId.toString().trim();
-        return ResponseEntity.ok(workerClient.startRun(normalizedCandidateId));
+        assertOwnsCandidateId(ownedCandidateId, normalizedCandidateId);
+
+        Object response = workerClient.startRun(normalizedCandidateId);
+        recordRunOwnership(ownedCandidateId, response);
+
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/runs/{runId}")
-    public ResponseEntity<?> getRun(@PathVariable String runId){
+    public ResponseEntity<?> getRun(@PathVariable String runId, HttpServletRequest request){
+        String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+        assertRunOwner(ownedCandidateId, runId);
         return ResponseEntity.ok(workerClient.getRun(runId));
     }
 
-    @GetMapping("/runs/{runId}/review")
+    @PostMapping("/runs/{runId}/review")
     public ResponseEntity<?> submitReview(
             @PathVariable String runId,
-            @RequestBody Map<String,Object> body
+            @RequestBody Map<String,Object> body,
+            HttpServletRequest request
     ){
+        String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+        assertRunOwner(ownedCandidateId, runId);
         return ResponseEntity.ok(workerClient.submitReview(runId, body));
     }
 
     @GetMapping("/applications/{applicationId}/pdf")
-    public ResponseEntity<Resource> getPdf(@PathVariable String applicationId){
+    public ResponseEntity<Resource> getPdf(@PathVariable String applicationId, HttpServletRequest request){
+        String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+        assertApplicationOwner(ownedCandidateId,applicationId);
         return workerClient.downloadPdf(applicationId);
     }
 
@@ -107,11 +123,50 @@ public class AgentRunController {
         return account.getCandidateId().trim();
     }
 
+    private void recordRunOwnership(String candidateId, Object response) {
+        if (!(response instanceof Map<?, ?> map)) {
+            return;
+        }
+        Object runIdObj = map.get("run_id");
+        if (runIdObj == null) {
+            runIdObj = map.get("runId");
+        }
+        if (runIdObj == null || runIdObj.toString().isBlank()) {
+            return;
+        }
+
+        RunOwnership ownership = new RunOwnership();
+        ownership.setRunId(runIdObj.toString().trim());
+        ownership.setCandidateId(candidateId);
+
+        Object appIdObj = map.get("application_id");
+        if (appIdObj == null) {
+            appIdObj = map.get("applicationId");
+        }
+        if (appIdObj != null && !appIdObj.toString().isBlank()) {
+            ownership.setApplicationId(appIdObj.toString().trim());
+        }
+
+        runOwnershipRepository.save(ownership);
+    }
+
 
     private void assertOwnsCandidateId(String ownedCandidateId, String targetCandidateId){
         if(!ownedCandidateId.equals(targetCandidateId.trim())){
             throw new SecurityException("You do not have permission to access this candidateId");
         }
+    }
+
+    private void assertRunOwner(String ownedCandidateId, String runId){
+        RunOwnership ownership = runOwnershipRepository.findById(runId)
+                .orElseThrow(()->new IllegalArgumentException("Unknown runId "+ runId));
+        assertOwnsCandidateId(ownedCandidateId, ownership.getCandidateId());
+    }
+
+    private void assertApplicationOwner(String ownedCandidateId, String applicationId){
+        RunOwnership ownership = runOwnershipRepository.findByApplicationId(applicationId)
+                .orElseThrow(()-> new IllegalArgumentException("Unknown applicationId: "+ applicationId));
+        assertOwnsCandidateId(ownedCandidateId, ownership.getCandidateId());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
