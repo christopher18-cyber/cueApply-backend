@@ -5,6 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface RunOwnershipRepository extends JpaRepository<RunOwnershipRepository, String> {
+public interface RunOwnershipRepository extends JpaRepository<RunOwnership, String> {
     Optional<RunOwnership> findByApplicationId(String applicationId);
 }

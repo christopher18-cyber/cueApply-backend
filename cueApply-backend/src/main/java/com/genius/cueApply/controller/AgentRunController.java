@@ -6,7 +6,6 @@ import com.genius.cueApply.repository.CandidateAccountRepository;
 import com.genius.cueApply.repository.RunOwnershipRepository;
 import com.genius.cueApply.service.AgentWorkerClient;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -22,7 +21,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@Data
 @RequiredArgsConstructor
 public class AgentRunController {
 
@@ -35,9 +33,12 @@ public class AgentRunController {
                                                HttpServletRequest request) {
         String ownedCandidateId = resolveAuthenticatedCandidateId(request);
 
-        Object requestId = body.get("candidate_id");
-        if(requestId != null && !requestId.toString().isBlank()){
-            assertOwnsCandidateId(ownedCandidateId, requestId.toString().trim());
+        Object candidateId = body.get("candidate_id");
+        if (candidateId == null || candidateId.toString().isBlank()) {
+            candidateId = body.get("candidateId");
+        }
+        if(candidateId != null && !candidateId.toString().isBlank()){
+            assertOwnsCandidateId(ownedCandidateId, candidateId.toString().trim());
         }
 
         Map<String, Object> payload =  new LinkedHashMap<>(body);
@@ -189,7 +190,7 @@ public class AgentRunController {
     @ExceptionHandler(RestClientResponseException.class)
     public ResponseEntity<?> downstreamError(RestClientResponseException e){
         String detail = e.getResponseBodyAsString(StandardCharsets.UTF_8);
-        String message = (detail == null || detail.isBlank() ? e.getMessage() : detail);
+        String message = detail.isBlank() ? e.getMessage() : detail;
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("error" , message));
     }
 }
