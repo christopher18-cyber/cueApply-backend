@@ -103,22 +103,24 @@ public class AgentRunController {
         assertApplicationOwner(ownedCandidateId,applicationId);
         return workerClient.downloadPdf(applicationId);
     }
-
-    public String resolveAuthenticatedCandidateId(HttpServletRequest request){
+    public String resolveAuthenticatedCandidateId(HttpServletRequest request) {
         Object attrCandidateId = request.getAttribute("candidateId");
-        if(attrCandidateId != null && !attrCandidateId.toString().isBlank()){
+        if (attrCandidateId == null || attrCandidateId.toString().isBlank()) {
+            attrCandidateId = request.getAttribute("candidate_id");
+        }
+        if (attrCandidateId != null && !attrCandidateId.toString().isBlank()) {
             return attrCandidateId.toString().trim();
         }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if(auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null){
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal() == null) {
             throw new SecurityException("Unauthorized");
         }
 
         String email = auth.getPrincipal().toString();
-        CandidateAccount account =  candidateAccountRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(()-> new SecurityException("Candidate account not found."));
-        if(account.getCandidateId() == null || account.getCandidateId().isBlank()){
+        CandidateAccount account = candidateAccountRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new SecurityException("Candidate account not found."));
+        if (account.getCandidateId() == null || account.getCandidateId().isBlank()) {
             throw new IllegalArgumentException("Authentication account has no candidateId");
         }
         return account.getCandidateId().trim();
