@@ -42,7 +42,7 @@ public class AgentWorkerClient {
 
     public Map<?,?> startRun(String candidateId){
         return agentRestClient.post()
-                .uri("/api/runs/starts")
+                .uri("/api/runs/start")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("candidate_id", candidateId))
                 .retrieve()
