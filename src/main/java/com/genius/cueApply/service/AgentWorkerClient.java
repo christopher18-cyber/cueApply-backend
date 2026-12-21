@@ -6,7 +6,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import javax.print.attribute.standard.Media;
 import java.util.Map;
 
 @Service
