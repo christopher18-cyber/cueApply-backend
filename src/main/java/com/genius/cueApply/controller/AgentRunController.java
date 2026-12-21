@@ -200,6 +200,11 @@ public class AgentRunController {
     public ResponseEntity<?> downstreamError(RestClientResponseException e){
         String detail = e.getResponseBodyAsString(StandardCharsets.UTF_8);
         String message = detail.isBlank() ? e.getMessage() : detail;
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error" , message));
+        // CHANGED: an agent key problem must not look like the user's login expired
+        int status = e.getStatusCode().value();
+        if (status == 401 || status == 403) {
+            status = HttpStatus.BAD_GATEWAY.value();
+        }
+        return ResponseEntity.status(status).body(Map.of("error" , message));
     }
 }
