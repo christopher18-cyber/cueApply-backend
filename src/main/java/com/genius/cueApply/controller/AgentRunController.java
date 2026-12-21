@@ -17,6 +17,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List; // CHANGED: new import
 import java.util.Map;
 
 @RestController
@@ -166,10 +167,14 @@ public class AgentRunController {
         assertOwnsCandidateId(ownedCandidateId, ownership.getCandidateId());
     }
 
+    // CHANGED: the old lookup never found anything, so PDF downloads always failed
     private void assertApplicationOwner(String ownedCandidateId, String applicationId){
-        RunOwnership ownership = runOwnershipRepository.findByApplicationId(applicationId)
-                .orElseThrow(()-> new IllegalArgumentException("Unknown applicationId: "+ applicationId));
-        assertOwnsCandidateId(ownedCandidateId, ownership.getCandidateId());
+        Object apps = workerClient.getCandidateApplications(ownedCandidateId).get("applications");
+        boolean owned = apps instanceof List<?> list && list.stream().anyMatch(
+                a -> a instanceof Map<?, ?> m && applicationId.equals(m.get("application_id")));
+        if (!owned) {
+            throw new SecurityException("You do not have permission to access this application");
+        }
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -184,9 +189,11 @@ public class AgentRunController {
     }
 
 
+    // CHANGED: logs the error, and no longer crashes on a null message or leaks details
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> serverError(Exception e){
-        return ResponseEntity.status(500).body(Map.of("error",e.getMessage()));
+        e.printStackTrace();
+        return ResponseEntity.status(500).body(Map.of("error", "Something went wrong on the server"));
     }
 
     @ExceptionHandler(RestClientResponseException.class)
