@@ -48,6 +48,15 @@ public class AgentRunController {
         return ResponseEntity.ok(workerClient.registerCandidate(payload));
     }
 
+    // CHANGED: new, loads your profile for the Profile page
+    @GetMapping("/candidates/{candidateId}")
+    public ResponseEntity<?> getCandidate(@PathVariable String candidateId,
+                                          HttpServletRequest request) {
+        String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+        assertOwnsCandidateId(ownedCandidateId, candidateId);
+        return ResponseEntity.ok(workerClient.getCandidate(ownedCandidateId));
+    }
+
     @GetMapping("/candidates/{candidateId}/applications")
     public ResponseEntity<?> getApplications(@PathVariable String candidateId, HttpServletRequest
             request){
@@ -75,6 +84,22 @@ public class AgentRunController {
         assertOwnsCandidateId(ownedCandidateId, normalizedCandidateId);
 
         Object response = workerClient.startRun(normalizedCandidateId);
+        recordRunOwnership(ownedCandidateId, response);
+
+        return ResponseEntity.ok(response);
+    }
+
+    // CHANGED: new, writes a resume for a job you pasted
+    @PostMapping("/runs/from-link")
+    public ResponseEntity<?> startRunFromLink(
+            @RequestBody Map<String, Object> body,
+            HttpServletRequest request) {
+        String ownedCandidateId = resolveAuthenticatedCandidateId(request);
+
+        Map<String, Object> payload = new LinkedHashMap<>(body);
+        payload.put("candidate_id", ownedCandidateId);
+
+        Object response = workerClient.startRunFromLink(payload);
         recordRunOwnership(ownedCandidateId, response);
 
         return ResponseEntity.ok(response);

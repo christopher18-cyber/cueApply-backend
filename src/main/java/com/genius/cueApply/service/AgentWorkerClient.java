@@ -48,6 +48,16 @@ public class AgentWorkerClient {
                 .body(Map.class);
     }
 
+    // CHANGED: new
+    public Map<?,?> startRunFromLink(Map<String, Object> payload){
+        return agentRestClient.post()
+                .uri("/api/runs/from-link")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .body(Map.class);
+    }
+
     public Map<?,?> getRun(String runId){
         return agentRestClient.get()
                 .uri("/api/runs/{runId}", runId)
